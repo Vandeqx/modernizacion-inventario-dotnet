@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/Legado/">
+    <Project Path="legacy/Inventario.Legado.csproj" />
+  </Folder>
+  <Folder Name="/API/">
+    <Project Path="src/Inventario.Api/Inventario.Api.csproj" />
+  </Folder>
+  <Folder Name="/Pruebas/">
+    <Project Path="tests/Inventario.Tests/Inventario.Tests.csproj" />
+  </Folder>
+</Solution>

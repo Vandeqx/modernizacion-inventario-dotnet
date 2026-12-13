@@ -1,0 +1,37 @@
+name: modernizacion-inventario
+
+services:
+  oracle:
+    image: gvenzl/oracle-free:23.26.4-slim-faststart
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_ADMIN_PASSWORD:?Define ORACLE_ADMIN_PASSWORD}
+      APP_USER: inventario
+      APP_USER_PASSWORD: ${ORACLE_APP_PASSWORD:?Define ORACLE_APP_PASSWORD}
+    ports:
+      - "127.0.0.1:${ORACLE_PORT:-1521}:1521"
+    volumes:
+      - datos-oracle:/opt/oracle/oradata
+      - ./database:/workspace/database:ro
+      - ./database/bootstrap/01-esquema.sql:/container-entrypoint-initdb.d/01-esquema.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 36
+
+  api:
+    build: .
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      Inventario__Proveedor: Oracle
+      Inventario__Swagger: "true"
+      ConnectionStrings__Oracle: 'User Id=inventario;Password="${ORACLE_APP_PASSWORD:?Define ORACLE_APP_PASSWORD}";Data Source=oracle:1521/FREEPDB1;Connection Timeout=5'
+    ports:
+      - "127.0.0.1:${API_PORT:-5180}:8080"
+    depends_on:
+      oracle:
+        condition: service_healthy
+
+volumes:
+  datos-oracle:
