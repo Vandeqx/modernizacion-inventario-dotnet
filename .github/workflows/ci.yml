@@ -1,0 +1,50 @@
+name: CI - Inventario
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compilacion-y-pruebas:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Compilar solución (.NET 10 y .NET Framework 4.8)
+        run: dotnet build Inventario.Modernizacion.slnx --configuration Release
+      - name: Ejecutar pruebas xUnit y Moq
+        run: dotnet test tests/Inventario.Tests/Inventario.Tests.csproj --configuration Release --no-build
+
+  integracion-oracle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Generar credenciales temporales de la demo
+        shell: bash
+        run: |
+          admin="A1a$(openssl rand -hex 16)"
+          app="A1a$(openssl rand -hex 16)"
+          echo "::add-mask::$admin"
+          echo "::add-mask::$app"
+          echo "ORACLE_ADMIN_PASSWORD=$admin" >> "$GITHUB_ENV"
+          echo "ORACLE_APP_PASSWORD=$app" >> "$GITHUB_ENV"
+      - name: Levantar Oracle y la API
+        run: docker compose up --build --wait --wait-timeout 480
+      - name: Comprobar continuidad e integridad en Oracle
+        run: python3 scripts/verificar_oracle.py
+      - name: Limpiar contenedores y volumen temporal de CI
+        if: always()
+        run: docker compose down --volumes --remove-orphans
